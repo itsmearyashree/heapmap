@@ -1,0 +1,67 @@
+# =========================================================
+# USER-INPUT BASED HEATMAP GENERATOR (n x n Grid)
+# Custom Colors: Yellow → Orange → Brown → Dark Brown
+# =========================================================
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+# -------------------------------------------
+# STEP 1: Scan grid size (n)
+# -------------------------------------------
+n = int(input("Enter grid size n (for n x n grid): "))
+
+print(f"\nEnter {n*n} values for the {n} x {n} grid:")
+
+# -------------------------------------------
+# STEP 2: Take n*n data input
+# -------------------------------------------
+your_data = []
+for i in range(n):
+    row = list(map(int, input(f"Row {i+1}: ").split()))
+    while len(row) != n:
+        print("❌ Please enter exactly", n, "values!")
+        row = list(map(int, input(f"Row {i+1}: ").split()))
+    your_data.append(row)
+
+data = np.array(your_data)
+
+# -------------------------------------------
+# STEP 3: Custom Heatmap Colors (Yellow → Orange → Brown → Dark Brown)
+# -------------------------------------------
+colors = [
+    (1.0, 1.0, 0.6),    # light yellow
+    (1.0, 0.7, 0.2),    # orange
+    (0.75, 0.45, 0.2),  # brown
+    (0.45, 0.22, 0.05)  # dark brown
+]
+
+custom_cmap = LinearSegmentedColormap.from_list("yellow_orange_brown", colors)
+
+# -------------------------------------------
+# STEP 4: Plot Heatmap
+# -------------------------------------------
+plt.figure(figsize=(8,6))
+plt.imshow(data, cmap=custom_cmap, origin='upper')
+plt.colorbar(label="Usage Count")
+
+plt.title(f"Smart Parking Usage Heatmap ({n} x {n})")
+plt.xlabel("Columns")
+plt.ylabel("Rows")
+plt.xticks(range(n))
+plt.yticks(range(n))
+
+plt.show()
+
+# -------------------------------------------
+# STEP 5: Print Top 5 Used Spots
+# -------------------------------------------
+flat = data.flatten()
+idxs = flat.argsort()[::-1][:5]
+
+print("\nTop 5 Most Used Spots (row, col):")
+for i in idxs:
+    r = i // n
+    c = i % n
+    print(f"({r}, {c}) → usage: {data[r][c]}")
