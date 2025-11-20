@@ -1,34 +1,61 @@
 # =========================================================
-# USER-INPUT BASED HEATMAP GENERATOR (n x n Grid)
-# Custom Colors: Yellow → Orange → Brown → Dark Brown
+# SMART PARKING ALLOCATION USING HUNGARIAN ALGORITHM
 # =========================================================
 
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
+from scipy.optimize import linear_sum_assignment
+import random
 
 # -------------------------------------------
-# STEP 1: Scan grid size (n)
+# STEP 1: User input grid size
 # -------------------------------------------
-n = int(input("Enter grid size n (for n x n grid): "))
-
-print(f"\nEnter {n*n} values for the {n} x {n} grid:")
+n = int(input("Enter parking grid size n (for n x n grid): "))
 
 # -------------------------------------------
-# STEP 2: Take n*n data input
+# STEP 2: Create empty occupancy counter grid
 # -------------------------------------------
-your_data = []
-for i in range(n):
-    row = list(map(int, input(f"Row {i+1}: ").split()))
-    while len(row) != n:
-        print("❌ Please enter exactly", n, "values!")
-        row = list(map(int, input(f"Row {i+1}: ").split()))
-    your_data.append(row)
-
-data = np.array(your_data)
+occupancy_count = np.zeros((n, n), dtype=int)
 
 # -------------------------------------------
-# STEP 3: Custom Heatmap Colors (Yellow → Orange → Brown → Dark Brown)
+# STEP 3: Define number of cars (user or random)
+# -------------------------------------------
+m = int(input("Enter number of incoming cars: "))
+
+# -------------------------------------------
+# STEP 4: Generate car entry points (random for demo)
+# -------------------------------------------
+cars = []
+for i in range(m):
+    # Entry point can be outside top row (row -1)
+    x_entry = -1
+    y_entry = random.randint(0, n-1)
+    cars.append((x_entry, y_entry))
+
+# -------------------------------------------
+# STEP 5: Build cost matrix (distance from cars → parking spots)
+# -------------------------------------------
+spots = [(i, j) for i in range(n) for j in range(n)]
+cost_matrix = np.zeros((m, n*n))
+
+for i, (cx, cy) in enumerate(cars):
+    for j, (sx, sy) in enumerate(spots):
+        # Euclidean distance
+        cost_matrix[i, j] = np.hypot(sx - cx, sy - cy)
+
+# -------------------------------------------
+# STEP 6: Apply Hungarian algorithm
+# -------------------------------------------
+row_ind, col_ind = linear_sum_assignment(cost_matrix)
+
+# Update occupancy count for assigned spots
+for j in col_ind:
+    r, c = spots[j]
+    occupancy_count[r, c] += 1
+
+# -------------------------------------------
+# STEP 7: Custom heatmap colors (Yellow → Orange → Brown → Dark Brown)
 # -------------------------------------------
 colors = [
     (1.0, 1.0, 0.6),    # light yellow
@@ -36,32 +63,30 @@ colors = [
     (0.75, 0.45, 0.2),  # brown
     (0.45, 0.22, 0.05)  # dark brown
 ]
-
 custom_cmap = LinearSegmentedColormap.from_list("yellow_orange_brown", colors)
 
 # -------------------------------------------
-# STEP 4: Plot Heatmap
+# STEP 8: Plot Heatmap
 # -------------------------------------------
 plt.figure(figsize=(8,6))
-plt.imshow(data, cmap=custom_cmap, origin='upper')
-plt.colorbar(label="Usage Count")
-
-plt.title(f"Smart Parking Usage Heatmap ({n} x {n})")
+plt.imshow(occupancy_count, cmap=custom_cmap, origin='upper')
+plt.colorbar(label="Number of times spot assigned")
+plt.title(f"Smart Parking Allocation Heatmap ({n} x {n})")
 plt.xlabel("Columns")
 plt.ylabel("Rows")
 plt.xticks(range(n))
 plt.yticks(range(n))
-
 plt.show()
 
 # -------------------------------------------
-# STEP 5: Print Top 5 Used Spots
+# STEP 9: Print top 5 most used spots
 # -------------------------------------------
-flat = data.flatten()
+flat = occupancy_count.flatten()
 idxs = flat.argsort()[::-1][:5]
 
-print("\nTop 5 Most Used Spots (row, col):")
+print("\nTop 5 Most Used Spots (row, col) → usage count:")
 for i in idxs:
     r = i // n
     c = i % n
-    print(f"({r}, {c}) → usage: {data[r][c]}")
+    print(f"({r}, {c}) → usage: {occupancy_count[r, c]}")
+
